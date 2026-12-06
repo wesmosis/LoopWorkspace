@@ -22,7 +22,7 @@ jobs:
         with:
           token: ${{ secrets.GH_PAT }}
           repository: LoopKit/LoopWorkspace
-          ref: v3.14.14
+          ref: v3.14.15
           submodules: recursive
       - name: Select Xcode
         run: sudo xcode-select --switch /Applications/Xcode_27.1.app/Contents/Developer
@@ -51,7 +51,7 @@ jobs:
           udid = '00008140-0009551921D3001C'
           with zipfile.ZipFile('artifacts/Loop.ipa') as z:
               info = plistlib.loads(z.read('Payload/Loop.app/Info.plist'))
-              assert info['CFBundleShortVersionString'] == '3.14.14', info['CFBundleShortVersionString']
+              assert info['CFBundleShortVersionString'] == '3.14.15', info['CFBundleShortVersionString']
               assert info['CFBundleIdentifier'] == 'com.9LBGCPJVK6.loopkit.Loop'
               profiles = [n for n in z.namelist() if n.endswith('embedded.mobileprovision')]
               assert len(profiles) >= 6
@@ -69,7 +69,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: Loop-3.14.14-Ad-Hoc
+          name: Loop-3.14.15-Ad-Hoc
           retention-days: 30
           path: |
             artifacts/Loop.ipa
