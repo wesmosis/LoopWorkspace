@@ -1,77 +1,137 @@
 name: Build Loop Ad Hoc
-on:
+'on':
   workflow_dispatch:
   push:
     branches: [main]
     paths: [.github/workflows/build_loop_adhoc.yml]
+
 permissions:
   contents: read
+concurrency:
+  group: loop-adhoc-${{ github.sha }}
+  cancel-in-progress: false
+env:
+  LOOP_VERSION: '3.14.18'
+  LOOP_SHA: '70ab52d14868674803209642323408e6b08c2662'
 jobs:
   build:
+    if: github.ref == 'refs/heads/main' && github.repository == 'wesmosis/LoopWorkspace'
     runs-on: xcode-27
-    env:
-      TEAMID: ${{ secrets.TEAMID }}
-      GH_PAT: ${{ secrets.GH_PAT }}
-      FASTLANE_KEY_ID: ${{ secrets.FASTLANE_KEY_ID }}
-      FASTLANE_ISSUER_ID: ${{ secrets.FASTLANE_ISSUER_ID }}
-      FASTLANE_KEY: ${{ secrets.FASTLANE_KEY }}
-      MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
-      MATCH_READONLY: 'false'
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          token: ${{ secrets.GH_PAT }}
           repository: LoopKit/LoopWorkspace
-          ref: v3.14.16
+          ref: ${{ env.LOOP_SHA }}
           submodules: recursive
-      - name: Select Xcode
-        run: sudo xcode-select --switch /Applications/Xcode_27.1.app/Contents/Developer
-      - name: Install dependencies
-        run: bundle install
-      - name: Configure direct installation
+          persist-credentials: false
+      - name: Verify pinned checkout and delivery certificate
+        env:
+          RECIPIENT: 'LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUZLakNDQXhLZ0F3SUJBZ0lVVGIwSWdRSEZmdXhvWFU4dkpoTmx1Ti93alZnd0RRWUpLb1pJaHZjTkFRRUwKQlFBd0hqRWNNQm9HQTFVRUF3d1RVSEpwZG1GMFpTQkpVRUVnUVhKamFHbDJaVEFlRncweU5qRXlNekV4TlRVMApNVGxhRncwek5qRXlNamd4TlRVME1UbGFNQjR4SERBYUJnTlZCQU1NRTFCeWFYWmhkR1VnU1ZCQklFRnlZMmhwCmRtVXdnZ0lpTUEwR0NTcUdTSWIzRFFFQkFRVUFBNElDRHdBd2dnSUtBb0lDQVFDenpZUDZuZ0NQN3pQbS9GNW0KaHljOUpBWldhZE50L0VVZ2NqMUdvbThTTTZobVBIMnFNZW9IR3I2SW1OSTZqekVXREhDWWF0VktQZG82WUJmTgoyeWVFVTRMTzN3cUZSNzFGdkxyWUdrTHZnMWRxdktNSDRjTG90S1NLM1BmOUp0YmNTOG96MmxFbzE2c1lhZnJlClhtK3lza0QzL1NFdFh0T0JGYmg0b05waWlxNGsySkUxbzM2L1hpOTc0THdibjEvT2UwRjdDZzlhZ05vcVVScEEKZTdtOFJwY1RrT1hYNzloQnl5Y1RsRXMzeisyRHQ3V2R4NVN5Qll2TXhlMTB5d0RET1VmRXlLREZoSWt6NmYyVgpieGk4RFk3YXF4ZjRFWEppVHc0cGdSZkk5ZU9BR00rQmdNUkhPNG9zOWd2Sk9YVjJoSkZtQ0E4YTEvdnhBQS9FCnVLV1NGU0lIeUFmcEt5eVhybGxUekk5WHl4bnYxbmZRZnRZcHJ0QXJDcENpbTgvRWM3NHprc0s2T2dhR283NksKaUJuNXlrSEdvQ1FLUHI3blZvSU1acnVnNkhrOHBnQjJQd3lENWJ2dVNzdEFaRjdWb0JkYW5wUlhDdWY3eXFQTgp2NU1kU0ZlZ2pLaFFZanZCZHdaQ1NGVU11b0s4TEhRdUhJVzZEcklCMy9FeWtmV1dUVFlpSUdjWlRvNU9tKy9QClA0c3VSOEE4Y1FGR2R2S3NSS1pLRml5RDQwd2tUWUZaa0xkUFlRWlprK21PVDVaRVhpT1JlVW0rcE5LY1Y0L0YKWHVEalRmK0tZZGcxR3FHdnErMW1VelgzT3crM0FzZHErL1AwTUEwRzRqdy9tK0lCbzdqZEpwVkZjekpTSnJBQQpvSGRGSWIwdDlreW1hSkJRT3FoS3haSlMzUUlEQVFBQm8yQXdYakFkQmdOVkhRNEVGZ1FVT3BlVElhU2hJR2JCCjIybWNEQ0MwNUtkbVpUa3dId1lEVlIwakJCZ3dGb0FVT3BlVElhU2hJR2JCMjJtY0RDQzA1S2RtWlRrd0RBWUQKVlIwVEFRSC9CQUl3QURBT0JnTlZIUThCQWY4RUJBTUNCU0F3RFFZSktvWklodmNOQVFFTEJRQURnZ0lCQURuOQpiQVQ5UWc4dFZQaFF1OEpzYXZWVzMwdlN3S0V6RUlxYk4rV3NNZnhFMUluMHBXWGNray94czV2c0x0OU1iWTZrCkFtTjZUTzRQQ2szcGdPNjV0MzFZTnZ6elVaNmNZWitDaXpSNW4vOWdNWkMyK0w4N1VRTEtiS3JHeXI5V3QwWEEKRjc0enVOTVpXTEtrMWd5TEJFcm41Um9oSXVienp6MVlKSDZLalM1Y0t2d0RtWElJR1pCSnF3TzVpMklqSGNDVwplUXZ5d2IrQ2tZREJ5MUhoUkwxU1JxckdKNGJHTnVQTUtEaDBjMHVjYWlTYXI2N2hSV2tjNHgwQzFOdFVlaHgwCjBqclFPeDhTMFZKSlF3ZTNyQTN6UHQ4YjAxak9uTjBTWGF6SGJUZ0lkeGtXN2ZUakJWV1lZbStGZ2VEelU0dVAKZStYb2dLT29LcWtkSUpKQXptOEw4T3FsUVVDaS8wTzEzQWtWeEY3bm1TRnhsc2twS2Q2c0U4ZWJjUmgzSDdJYwpnM09ZZDFZa1kxeWo3NGVpMThLNTRUa3hMTGJMYmI3Mll2elkrMGRqRHEwcFpuTUo4OS9KQWlOUkU5UWYzdEh2CmtVdDBUT3h3Um5rOGtvSkpaWUxYSk16OWFtTllaVndESm9QNjRQQ3pnNE1HSFVZcDJldmtmU3l3dHVkdXlGaU0KYUxnNnkyWTVwcGY5OWdJN2luT1pOSmllandSYzM5ektHb1VFZ1QzUmVPdVVvQmYvZWVGYTdteUlpWnRMODlLWQpCK1dINWZBYTNiRjJuMU9WYVZXMzQydUJHUG01N3MyRGs2VTJMTUtlcEh3OEREODhXWG9aQjVKZ1NGYWQwbThTCmdzWGNzRm54b3hWYjdYVVdkczNzTyt3cEZXYWZyNVQyQkxENDVBMGQKLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo='
+        run: |
+          test "$(git rev-parse HEAD)" = "$LOOP_SHA"
+          ssl="$(brew --prefix openssl@3)/bin/openssl"
+          printf '%s' "$RECIPIENT" | "$ssl" base64 -d -A > "$RUNNER_TEMP/recipient.pem"
+          "$ssl" x509 -in "$RUNNER_TEMP/recipient.pem" -checkend 86400 -noout
+          echo "SSL=$ssl" >> "$GITHUB_ENV"
+      - name: Select Xcode and install dependencies
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_27.1.app/Contents/Developer
+          bundle install
+      - name: Configure read-only ad hoc signing
         run: |
           python3 - <<'PY'
           from pathlib import Path
           p = Path('fastlane/Fastfile')
           s = p.read_text()
-          assert s.count('export_method: "app-store"') == 1
-          assert 'type: "appstore"' in s
-          s = s.replace('type: "appstore",', 'type: "adhoc", readonly: false, force: true,', 1)
-          s = s.replace('export_method: "app-store"', 'export_method: "ad-hoc"')
-          p.write_text(s)
+          head, tail = s.split('lane :build_loop do')
+          lane, rest = tail.split('\n  end', 1)
+          for old, new in [
+              ('type: "appstore",', 'type: "adhoc", readonly: true,'),
+              ('export_method: "app-store"', 'export_method: "ad-hoc"')
+          ]:
+              if lane.count(old) != 1:
+                  raise SystemExit('Signing lane changed. Review required.')
+              lane = lane.replace(old, new)
+          if any(x in lane for x in ('upload_to_', 'force:', 'register_devices', 'match_nuke')):
+              raise SystemExit('Unexpected signing or distribution operation.')
+          p.write_text(head + 'lane :build_loop do' + lane + '\n  end' + rest)
           PY
           ruby -c fastlane/Fastfile
       - name: Build signed IPA
-        run: bundle exec fastlane build_loop
-      - name: Verify Mais provisioning and release version
+        env:
+          TEAMID: ${{ secrets.TEAMID }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+          FASTLANE_KEY_ID: ${{ secrets.FASTLANE_KEY_ID }}
+          FASTLANE_ISSUER_ID: ${{ secrets.FASTLANE_ISSUER_ID }}
+          FASTLANE_KEY: ${{ secrets.FASTLANE_KEY }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          MATCH_READONLY: 'true'
+          FASTLANE_SKIP_UPDATE_CHECK: '1'
+          FASTLANE_OPT_OUT_USAGE: '1'
+        run: |
+          if ! bundle exec fastlane build_loop >/dev/null 2>&1; then
+            case "$(cat fastlane/build_stage.txt 2>/dev/null || true)" in
+              match) echo 'Read-only signing failed. Check existing ad hoc profiles.' ;;
+              compile) echo 'Compilation or export failed.' ;;
+              *) echo 'Build failed. Check existing signing configuration and prerequisites.' ;;
+            esac
+            exit 1
+          fi
+      - name: Verify app signature
+        run: |
+          ditto -x -k artifacts/Loop.ipa "$RUNNER_TEMP/check-ipa" >/dev/null 2>&1
+          codesign --verify --deep --strict "$RUNNER_TEMP/check-ipa/Payload/Loop.app" >/dev/null 2>&1
+      - name: Check release, identity and six device profiles
+        env:
+          TEAMID: ${{ secrets.TEAMID }}
         run: |
           python3 - <<'PY'
-          import zipfile, plistlib, subprocess, datetime
-          from pathlib import Path
-          udid = '00008140-0009551921D3001C'
+          import datetime, hashlib, os, plistlib, subprocess, zipfile
+          def require(ok):
+              if not ok:
+                  raise SystemExit('Release, app identity or device provisioning check failed.')
+          digest = 'dd7438b5c06695ba38e73cef053743ab14f8af8f07a4638e2ea5fde034187a25'
+          team = os.environ['TEAMID']
+          base = f'com.{team}.loopkit.Loop'
+          expected = {base + suffix for suffix in (
+              '', '.statuswidget', '.LoopWatch.watchkitextension',
+              '.LoopWatch', '.Loop-Intent-Extension', '.LoopWidgetExtension')}
+          now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
           with zipfile.ZipFile('artifacts/Loop.ipa') as z:
               info = plistlib.loads(z.read('Payload/Loop.app/Info.plist'))
-              assert info['CFBundleShortVersionString'] == '3.14.16', info['CFBundleShortVersionString']
-              assert info['CFBundleIdentifier'] == 'com.9LBGCPJVK6.loopkit.Loop'
-              profiles = [n for n in z.namelist() if n.endswith('embedded.mobileprovision')]
-              assert len(profiles) >= 6
-              report = []
-              for n in profiles:
-                  raw = subprocess.run(['openssl','cms','-verify','-noverify','-inform','DER'], input=z.read(n), capture_output=True, check=True).stdout
+              require(team and info['CFBundleShortVersionString'] == os.environ['LOOP_VERSION'])
+              require(info['CFBundleIdentifier'] == base)
+              names = [s for s in z.namelist() if s.endswith('/embedded.mobileprovision')]
+              require(len(names) == len(expected))
+              for name in names:
+                  bundle = plistlib.loads(z.read(name.rsplit('/', 1)[0] + '/Info.plist'))['CFBundleIdentifier']
+                  require(bundle in expected)
+                  expected.remove(bundle)
+                  raw = subprocess.run([os.environ['SSL'], 'cms', '-verify', '-noverify', '-inform', 'DER'],
+                                       input=z.read(name), capture_output=True, check=True).stdout
                   p = plistlib.loads(raw)
-                  assert '9LBGCPJVK6' in p['TeamIdentifier']
-                  assert udid in [d.upper() for d in p.get('ProvisionedDevices',[])], n
-                  assert p['ExpirationDate'] > datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None), n
-                  report.append(n + ': verified for Mais; expires ' + p['ExpirationDate'].isoformat())
-              Path('artifacts/verification.txt').write_text('Loop ' + info['CFBundleShortVersionString'] + ' build ' + info['CFBundleVersion'] + '\\n' + '\\n'.join(report))
+                  require(team in p['TeamIdentifier'] and p['ExpirationDate'] > now)
+                  require(p['Entitlements']['application-identifier'] == team + '.' + bundle)
+                  require(not p['Entitlements'].get('get-task-allow') and not p.get('ProvisionsAllDevices'))
+                  require(any(hashlib.sha256(d.upper().encode()).hexdigest() == digest
+                              for d in p.get('ProvisionedDevices', [])))
+          print('Verified version, app identity and six device profiles.')
           PY
-      - name: Save IPA and build log
-        if: always()
-        uses: actions/upload-artifact@v6
+      - name: Encrypt IPA for private delivery
+        run: |
+          umask 077
+          "$SSL" cms -encrypt -binary -aes-256-gcm -outform DER -in artifacts/Loop.ipa \
+            -out "$RUNNER_TEMP/Loop.ipa.cms" "$RUNNER_TEMP/recipient.pem"
+          test -s "$RUNNER_TEMP/Loop.ipa.cms"
+      - name: Save encrypted IPA only
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: Loop-3.14.16-Ad-Hoc
-          retention-days: 30
-          path: |
-            artifacts/Loop.ipa
-            artifacts/verification.txt
-            buildlog
+          name: Loop-${{ env.LOOP_VERSION }}-Ad-Hoc-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/Loop.ipa.cms
+          if-no-files-found: error
+          retention-days: 14
+
